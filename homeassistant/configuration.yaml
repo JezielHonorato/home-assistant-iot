@@ -1,5 +1,56 @@
+# Home Assistant – Projeto IoT
+# Depois de subir:
+# Configurações > Dispositivos e serviços > Adicionar integração > MQTT > broker: mosquitto, porta 1883
+# Settings > Devices & services > Add Integration > MQTT > broker: mosquitto, porta 1883
+
 default_config:
 
+homeassistant:
+  name: Casa IoT
+  unit_system: metric
+  time_zone: America/Fortaleza
+  country: BR
+  language: pt-BR
+
+automation: !include automations.yaml
+
+# ---------- Ajustes editáveis pelo dashboard ----------
+input_number:
+  limiar_temp_critica:
+    name: Limiar de temperatura crítica
+    min: 20
+    max: 45
+    step: 0.5
+    initial: 30
+    unit_of_measurement: "°C"
+    icon: mdi:thermometer-alert
+  limiar_umidade_critica:
+    name: Limiar de umidade crítica
+    min: 10
+    max: 60
+    step: 1
+    initial: 30
+    unit_of_measurement: "%"
+    icon: mdi:water-alert
+
+input_boolean:
+  ventilador_automatico:
+    name: Ventilador automático (regra fixa)
+    icon: mdi:fan-auto
+    initial: true
+
+# ---------- Dashboard em YAML ----------
+lovelace:
+  mode: storage
+  dashboards:
+    iot-casa:
+      mode: yaml
+      title: IoT Casa
+      icon: mdi:home-thermometer
+      show_in_sidebar: true
+      filename: dashboards/iot_casa.yaml
+
+# ---------- Entidades MQTT ----------
 mqtt:
   sensor:
     - name: "Temperatura Casa"
@@ -8,6 +59,7 @@ mqtt:
       unit_of_measurement: "°C"
       device_class: temperature
       state_class: measurement
+      expire_after: 30 # sem leitura por 30s => "indisponível" (falha de sensor)
 
     - name: "Umidade Casa"
       unique_id: umidade_casa
@@ -15,6 +67,27 @@ mqtt:
       unit_of_measurement: "%"
       device_class: humidity
       state_class: measurement
+      expire_after: 30
+
+  binary_sensor:
+    - name: "Sensor Online"
+      unique_id: sensor_online
+      state_topic: "casa/sensor/status"
+      payload_on: "online"
+      payload_off: "offline"
+      device_class: connectivity
+
+  select:
+    - name: "Cenário do Sensor"
+      unique_id: cenario_sensor
+      command_topic: "casa/sensor/cenario/set"
+      state_topic: "casa/sensor/cenario/state"
+      options:
+        - normal
+        - onda_calor
+        - queda_umidade
+        - falha_sensor
+      icon: mdi:flask
 
   switch:
     - name: "Ventilador"
@@ -26,3 +99,23 @@ mqtt:
       state_on: "ON"
       state_off: "OFF"
       icon: mdi:fan
+
+    - name: "Lampada"
+      unique_id: lampada_virtual
+      command_topic: "casa/dispositivo/lampada/set"
+      state_topic: "casa/dispositivo/lampada/state"
+      payload_on: "ON"
+      payload_off: "OFF"
+      state_on: "ON"
+      state_off: "OFF"
+      icon: mdi:lightbulb
+
+    - name: "Bomba"
+      unique_id: bomba_virtual
+      command_topic: "casa/dispositivo/bomba/set"
+      state_topic: "casa/dispositivo/bomba/state"
+      payload_on: "ON"
+      payload_off: "OFF"
+      state_on: "ON"
+      state_off: "OFF"
+      icon: mdi:water-pump

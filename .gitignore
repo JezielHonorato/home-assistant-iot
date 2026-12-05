@@ -1,30 +1,28 @@
 .env
 homeassistant/secrets.yaml
 
-homeassistant/*.db
-homeassistant/*.db-shm
-homeassistant/*.db-wal
-mosquitto/data/*.db
+# WhatsApp
+bot/data/
+.wwebjs_auth/
+.wwebjs_cache/
 
-homeassistant/*.log*
-mosquitto/log/*
-!mosquitto/log/.gitkeep
+# Data
 
-homeassistant/tts/
-homeassistant/.storage/
-homeassistant/.cloud/
-homeassistant/__pycache__/
-sensor/__pycache__/
+mosquitto/data/
+mosquitto/log/
+agente/data/
 homeassistant/.cache/
-.cache/
-*.pyc
-*.pyo
-*.pyd
-__pycache__/
-.pytest_cache/
+homeassistant/.storage/
+homeassistant/*.db*
+homeassistant/*.log*
+homeassistant/.cache/
+homeassistant/.cloud/
+homeassistant/.HA_VERSION
+homeassistant/home-assistant_v2.db*
+homeassistant/deps/
+homeassistant/tts/
 
-Thumbs.db
-Desktop.ini
-.DS_Store
-.vscode/
-.idea/
+# Python
+node_modules/
+__pycache__/
+*.pyc

@@ -1,0 +1,133 @@
+title: IoT Casa
+views:
+  # ------------------------------------------------------------------
+  - title: Visão geral
+    path: visao-geral
+    icon: mdi:view-dashboard
+    cards:
+      - type: horizontal-stack
+        cards:
+          - type: gauge
+            entity: sensor.temperatura_casa
+            name: Temperatura
+            min: 15
+            max: 45
+            needle: true
+            severity:
+              green: 0
+              yellow: 28
+              red: 30
+          - type: gauge
+            entity: sensor.umidade_casa
+            name: Umidade
+            min: 0
+            max: 100
+            needle: true
+            severity:
+              red: 0
+              yellow: 30
+              green: 40
+
+      - type: entities
+        title: Dispositivos
+        show_header_toggle: false
+        entities:
+          - entity: switch.ventilador
+            name: Ventilador
+          - entity: switch.lampada
+            name: Lâmpada
+          - entity: switch.bomba
+            name: Bomba d'água (confirmação via WhatsApp)
+          - type: divider
+          - entity: input_boolean.ventilador_automatico
+            name: Ventilador automático (≥ limiar)
+
+      - type: entities
+        title: Sensor e simulação
+        entities:
+          - entity: binary_sensor.sensor_online
+            name: Sensor online
+          - entity: select.cenario_do_sensor
+            name: Cenário de simulação
+
+      - type: history-graph
+        title: Últimas 6 horas
+        hours_to_show: 6
+        entities:
+          - entity: sensor.temperatura_casa
+            name: Temperatura
+          - entity: sensor.umidade_casa
+            name: Umidade
+          - entity: switch.ventilador
+            name: Ventilador
+
+  # ------------------------------------------------------------------
+  - title: Histórico
+    path: historico
+    icon: mdi:chart-line
+    cards:
+      - type: statistics-graph
+        title: Temperatura – média/mín/máx por hora (3 dias)
+        entities:
+          - sensor.temperatura_casa
+        stat_types: [mean, min, max]
+        period: hour
+        days_to_show: 3
+        chart_type: line
+
+      - type: statistics-graph
+        title: Umidade – média/mín/máx por hora (3 dias)
+        entities:
+          - sensor.umidade_casa
+        stat_types: [mean, min, max]
+        period: hour
+        days_to_show: 3
+        chart_type: line
+
+      - type: history-graph
+        title: Últimas 24 h (sensores e dispositivos)
+        hours_to_show: 24
+        entities:
+          - sensor.temperatura_casa
+          - sensor.umidade_casa
+          - switch.ventilador
+          - switch.lampada
+          - switch.bomba
+
+  # ------------------------------------------------------------------
+  - title: Alertas e segurança
+    path: alertas
+    icon: mdi:shield-alert
+    cards:
+      - type: entities
+        title: Limiares das automações fixas
+        entities:
+          - input_number.limiar_temp_critica
+          - input_number.limiar_umidade_critica
+
+      - type: logbook
+        title: Eventos recentes
+        hours_to_show: 24
+        entities:
+          - switch.ventilador
+          - switch.lampada
+          - switch.bomba
+          - binary_sensor.sensor_online
+          - automation.alerta_temperatura_critica
+          - automation.alerta_umidade_critica
+          - automation.alerta_sensor_offline
+
+      - type: markdown
+        title: Como falar com a casa (WhatsApp)
+        content: |
+          **Linguagem natural** (agente LLM)
+          - "Tá quente aí? Liga o ventilador se passar de 28°."
+          - "Como foi a temperatura nas últimas 3 horas?"
+          - "Me avisa quando a umidade cair abaixo de 40%."
+
+          **Comandos diretos** (funcionam mesmo sem o LLM)
+          `/status` · `/ligar ventilador` · `/desligar ventilador`
+          `/alertas` · `/resumo` · `/ajuda`
+
+          **Segurança:** só números autorizados · ações sensíveis (bomba)
+          pedem **SIM** · limite de mensagens/min · log de auditoria.

@@ -1,5 +1,4 @@
 services:
-
   homeassistant:
     container_name: homeassistant
     image: ghcr.io/home-assistant/home-assistant:stable
@@ -7,8 +6,10 @@ services:
       - ./homeassistant:/config
       - /etc/localtime:/etc/localtime:ro
     restart: unless-stopped
-    ports: 
-        - "8123:8123"
+    depends_on:
+      - mosquitto
+    ports:
+      - "8123:8123"
 
   mosquitto:
     container_name: mosquitto
@@ -18,8 +19,8 @@ services:
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
     ports:
-      - "1883:1883"
-      - "9001:9001"
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:9001:9001"
     restart: unless-stopped
 
   sensor:
@@ -27,4 +28,58 @@ services:
     build: ./sensor
     depends_on:
       - mosquitto
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
     restart: unless-stopped
+
+  bot:
+    container_name: bot-whatsapp
+    hostname: bot-whatsapp
+    build: ./bot
+    depends_on:
+      - mosquitto
+    environment:
+      MQTT_URL: mqtt://mosquitto:1883
+      NUMEROS_AUTORIZADOS: ${NUMEROS_AUTORIZADOS}
+      MODO_MESMO_NUMERO: ${MODO_MESMO_NUMERO:-false}
+    volumes:
+      - ./bot/data:/data # sessão do WhatsApp (gitignored)
+    shm_size: "1gb"
+    restart: unless-stopped
+
+  agente:
+    container_name: agente-llm
+    build: ./agente
+    depends_on:
+      - mosquitto
+    environment:
+      MQTT_HOST: mosquitto
+      NUMEROS_AUTORIZADOS: ${NUMEROS_AUTORIZADOS}
+      LLM_BASE_URL: ${LLM_BASE_URL}
+      LLM_MODEL: ${LLM_MODEL}
+      LLM_API_KEY: ${LLM_API_KEY}
+      HA_URL: ${HA_URL:-http://homeassistant:8123}
+      HA_TOKEN: ${HA_TOKEN:-}
+      RESUMO_HORA: ${RESUMO_HORA:-18:00}
+      LIMITE_MSGS_POR_MIN: ${LIMITE_MSGS_POR_MIN:-6}
+      BOMBA_MAX_MIN: ${BOMBA_MAX_MIN:-10}
+      CONFIRMACAO_TTL_S: ${CONFIRMACAO_TTL_S:-60}
+    volumes:
+      - ./agente/data:/data
+      - /etc/localtime:/etc/localtime:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ollama:
+    container_name: ollama
+    image: ollama/ollama:latest
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    restart: unless-stopped
+
+volumes:
+  ollama_models:

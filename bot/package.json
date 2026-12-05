@@ -1,0 +1,12 @@
+{
+	"name": "bot-whatsapp-mqtt",
+	"version": "1.0.0",
+	"description": "Ponte WhatsApp <-> MQTT (bot/entrada, bot/saida). Sem lógica de decisão.",
+	"main": "index.js",
+	"license": "MIT",
+	"dependencies": {
+		"mqtt": "^5.10.0",
+		"qrcode-terminal": "^0.12.0",
+		"whatsapp-web.js": "^1.34.0"
+	}
+}

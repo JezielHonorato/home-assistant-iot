@@ -1,1 +1,126 @@
-[]
+# (temperatura >= limite) => alerta no WhatsApp
+- id: alerta_temperatura_critica
+  alias: "Alerta: temperatura crítica"
+  description: "Temperatura >= limiar (padrão 30 °C) envia alerta ao WhatsApp. Cooldown de 5 min."
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.temperatura_casa') | float(0)
+           >= states('input_number.limiar_temp_critica') | float(30) }}
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ this.attributes.last_triggered is none
+           or (now() - this.attributes.last_triggered).total_seconds() > 300 }}
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: >-
+          {{ {"text": "*ALERTA DE TEMPERATURA*\nTemperatura em "
+              ~ states('sensor.temperatura_casa') ~ " °C (limite "
+              ~ states('input_number.limiar_temp_critica') ~ " °C).\nVentilador: "
+              ~ states('switch.ventilador')} | tojson }}
+
+# Ligar o ventilador sozinho quando esquenta
+- id: ventilador_auto_liga
+  alias: "Ventilador automático: ligar no calor"
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >-
+        {{ states('sensor.temperatura_casa') | float(0)
+           >= states('input_number.limiar_temp_critica') | float(30) }}
+  conditions:
+    - condition: state
+      entity_id: input_boolean.ventilador_automatico
+      state: "on"
+    - condition: state
+      entity_id: switch.ventilador
+      state: "off"
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.ventilador
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: '{"text": "Ventilador ligado automaticamente (regra fixa do Home Assistant)."}'
+
+# Desligar o ventilador automático
+- id: ventilador_auto_desliga
+  alias: "Ventilador automático: desligar ao esfriar"
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >-
+        {{ 0 < states('sensor.temperatura_casa') | float(0)
+           <= states('input_number.limiar_temp_critica') | float(30) - 3 }}
+  conditions:
+    - condition: state
+      entity_id: input_boolean.ventilador_automatico
+      state: "on"
+    - condition: state
+      entity_id: switch.ventilador
+      state: "on"
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.ventilador
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: '{"text": "Temperatura normalizada. Ventilador desligado automaticamente."}'
+
+# Umidade crítica
+- id: alerta_umidade_critica
+  alias: "Alerta: umidade crítica"
+  mode: single
+  triggers:
+    - trigger: template
+      value_template: >-
+        {{ 0 < states('sensor.umidade_casa') | float(0)
+           < states('input_number.limiar_umidade_critica') | float(30) }}
+  conditions:
+    - condition: template
+      value_template: >-
+        {{ this.attributes.last_triggered is none
+           or (now() - this.attributes.last_triggered).total_seconds() > 300 }}
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: >-
+          {{ {"text": "*ALERTA DE UMIDADE*\nUmidade em "
+              ~ states('sensor.umidade_casa') ~ "% (limite "
+              ~ states('input_number.limiar_umidade_critica') ~ "%)."} | tojson }}
+
+# Falha de sensor
+- id: alerta_sensor_offline
+  alias: "Alerta: sensor offline"
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sensor_online
+      to: "off"
+      for: "00:00:15"
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: '{"text": "*FALHA DE SENSOR*: o sensor de temperatura/umidade parou de responder."}'
+
+- id: aviso_sensor_voltou
+  alias: "Aviso: sensor voltou"
+  mode: single
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.sensor_online
+      from: "off"
+      to: "on"
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: bot/saida
+        payload: '{"text": "Sensor voltou a responder."}'
